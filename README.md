@@ -1,94 +1,68 @@
-# micro:bit Robot Project
+# micro:bit Robot with Arcade Remote
 
-Two-microbit robot control system with TypeScript/JavaScript development in VS Code.
+Dual micro:bit robot control system featuring a custom arcade-style controller built from recycled parts. The remote continuously broadcasts button states for responsive controls with ultrasonic collision avoidance.
 
-## Projects
+> **⚠️ Use at your own risk.**
 
-- **robot-code** - Runs on the TPBot robot, receives radio commands
-- **robot-remote** - Controller with button inputs, sends commands via radio
+![Robot and Remote](pictures/robot.jpg)
+*TPBot robot with custom cardboard remote controller*
+
+## Features
+
+- **Continuous state broadcast** - Control updates for instant response
+- **Ultrasonic Safety** - Automatic collision avoidance (stops at 10cm)
+- **Arcade Controls** - 6 external buttons
+- **RGB Headlights** - Cycle through 7 colors
+- **Sound Effects** - 10 different horn sounds
+
+## Hardware
+
+![Remote Wiring](pictures/wiring.jpg)
+*Edge connector breakout board with arcade button wiring*
+
+### Parts List
+
+- [TP-Bot Smart Car Robot Kit](https://thepihut.com/products/tp-bot-smart-car-robot-kit-for-bbc-micro-bit)
+- [Edge Connector Breakout Board](https://thepihut.com/products/edge-connector-breakout-board-for-bbc-micro-bit-pre-built)
+- 6x Arcade buttons (forward/back/left/right,headlights,horn)
+- 6x Microswitches
+- Cardboard shipping box (upcycled as controller enclosure)
+- 2x BBC micro:bit (v2 recommended)
+
+### Controller Pin Mapping
+
+Picked at random
+- **P13** - Forward
+- **P0** - Backward
+- **P15** - Left
+- **P2** - Right
+- **P14** - Headlight toggle
+- **P1** - Horn
 
 ## Quick Start
 
-### Build from Command Line
+### Build and Deploy
 
 ```bash
-# Build robot code
+# Build both projects
 ./build.sh robot-code
-
-# Build remote control
 ./build.sh robot-remote
+
+# Deploy to micro:bits
+./deploy.sh robot-code    # Flash to robot
+./deploy.sh robot-remote  # Flash to controller
 ```
 
-### Deploy to micro:bit
+### Development
 
-```bash
-# Plug in your micro:bit, then:
-./deploy.sh robot-code    # or
-./deploy.sh robot-remote
-```
+Edit code in VS Code with TypeScript support:
+- `robot-code/main.ts` - Robot receiver
+- `robot-remote/main.ts` - Controller transmitter
 
-### Build from VS Code
+Claude built me a nice build and deploy workflow with build.sh and deploy.sh saves a lot of faffing with web browser code editors.
 
-1. Press `Cmd+Shift+P` (Mac) or `Ctrl+Shift+P` (Windows/Linux)
-2. Type "Tasks: Run Task"
-3. Select:
-   - "Build Robot Code"
-   - "Build Robot Remote"
-   - "Deploy Robot Code"
-   - "Deploy Robot Remote"
-   - "Build Both Projects" (default build)
+## How It Works
 
-Or use `Cmd+Shift+B` for the default build task.
+The controller continuously broadcasts the current button state. The robot listens and reacts immediately, creating almost remote control car level responsiveness. Stops on button release.
 
-## Development
-
-### Edit Code
-
-- **robot-code/main.ts** - Robot control logic
-- **robot-remote/main.ts** - Remote controller logic
-
-### Project Structure
-
-Each project contains:
-- `main.ts` - Your TypeScript code
-- `pxt.json` - Project configuration
-- `pxt_modules/` - Dependencies (auto-managed)
-
-### Radio Protocol
-
-Commands are encoded as: `(command * 1000) + speed`
-
-Commands:
-- 1xxx - Forward
-- 2xxx - Backward
-- 3xxx - Left continuous
-- 4xxx - Right continuous
-- 5xxx - Micro turn left (tap)
-- 6xxx - Micro turn right (tap)
-- 9999 - Stop
-
-## Tools
-
-- **pxt** - MakeCode command-line tool
-- **Node.js** - Required runtime (v22+)
-
-### Useful Commands
-
-```bash
-# Build project (in project directory)
-cd robot-code && pxt build
-
-# Start local MakeCode server
-cd robot-code && pxt serve
-
-# Extract source from hex file
-pxt extract ../some-file.hex
-```
-
-## Tips
-
-- Edit in VS Code with TypeScript autocomplete
-- Build hex files locally
-- Flash to micro:bit by copying hex file
-- Version control with git
-- No browser required!
+Radio commands use simple numeric encoding (0=stop, 1=forward, 2=backward, etc.) with special commands for headlights (100+) and horn (200).

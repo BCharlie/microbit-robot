@@ -19,24 +19,44 @@ const headlightColors = [
     0x9B30FF   // Purple
 ]
 
-// Horn tunes
-const hornTunes = [
-    "C5:4 D5:4 E5:4",
-    "E5:4 D5:4 C5:8",
-    "C5:4 C5:4 G5:4 G5:4",
-    "C5:8 E5:8 G5:8"
-]
+// Ultrasonic safety - maintain stable distance reading
+let currentDistance = 500  // Start with max distance
 
+function updateDistance() {
+    let reading = TPBot.sonarReturn(TPBot.SonarUnit.Centimeters)
+    // Only update if we get a valid (non-zero) reading
+    if (reading > 0) {
+        currentDistance = reading
+    }
+}
+
+function safeToMoveForward () {
+    return currentDistance >= 10
+}
+
+// Horn sounds - cycle through built-in sound expressions
+let hornIndex = 0
+
+// Track current movement state for ultrasonic monitoring
+let isMovingForward = false
+
+// Start with blank screen
 basic.clearScreen()
 
 // Radio receive handler - applies state immediately
 radio.onReceivedNumber(function (receivedNumber) {
     if (receivedNumber == 0) {
         // STOP state
+        isMovingForward = false
         TPBot.stopCar()
     } else if (receivedNumber == 1) {
-        // FORWARD state
-        TPBot.setWheels(normalSpeed, normalSpeed)
+        // FORWARD state - only move if safe
+        if (safeToMoveForward()) {
+            isMovingForward = true
+            TPBot.setWheels(normalSpeed, normalSpeed)
+        } else {
+            isMovingForward = false
+        }
     } else if (receivedNumber == 2) {
         // BACKWARD state
         TPBot.setWheels(0 - normalSpeed, 0 - normalSpeed)
@@ -65,18 +85,42 @@ radio.onReceivedNumber(function (receivedNumber) {
             TPBot.headlightColor(headlightColors[colorIndex - 1])
         }
     } else if (receivedNumber == 200) {
-        // HORN command
-        let tuneIndex = Math.randomRange(0, hornTunes.length - 1)
-        music.playTone(262, music.beat(BeatFraction.Whole))
+        // HORN command - cycle through sound expressions
+        if (hornIndex == 0) {
+            soundExpression.giggle.play()
+        } else if (hornIndex == 1) {
+            soundExpression.happy.play()
+        } else if (hornIndex == 2) {
+            soundExpression.hello.play()
+        } else if (hornIndex == 3) {
+            soundExpression.mysterious.play()
+        } else if (hornIndex == 4) {
+            soundExpression.sad.play()
+        } else if (hornIndex == 5) {
+            soundExpression.slide.play()
+        } else if (hornIndex == 6) {
+            soundExpression.soaring.play()
+        } else if (hornIndex == 7) {
+            soundExpression.spring.play()
+        } else if (hornIndex == 8) {
+            soundExpression.twinkle.play()
+        } else if (hornIndex == 9) {
+            soundExpression.yawn.play()
+        }
+        hornIndex = (hornIndex + 1) % 10
     }
 })
 
-// Ultrasonic safety - auto-stop if obstacle too close
+// Continuous ultrasonic monitoring
 basic.forever(function () {
-    let distance = TPBot.sonarReturn(TPBot.SonarUnit.Centimeters)
-    if (distance > 0 && distance < 15) {
+    // Always update distance reading
+    updateDistance()
+
+    // Stop if moving forward and too close
+    if (isMovingForward && !safeToMoveForward()) {
+        isMovingForward = false
         TPBot.stopCar()
-        basic.pause(500)
     }
-    basic.pause(100)
+    basic.pause(50)  // Check every 50ms
 })
+
