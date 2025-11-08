@@ -1,94 +1,82 @@
-// TPBot Robot Code - With Fine Control Support
-// Handles both continuous movement and micro turns (taps)
+// Robot Receiver - State Listener Pattern
+// Listens for continuous state broadcasts and reacts immediately
 
 radio.setGroup(1)
 
-// Fine control settings - ADJUST THESE
-let microTurnSpeed = 25   // Speed for tap turns (lower = smaller turn)
-let microTurnTime = 25    // Milliseconds to turn (lower = smaller angle)
+// Speed settings
+let normalSpeed = 80
+let turnSpeed = 30
+let microTurnDuration = 50  // ms for micro turn pulse
 
-// Show robot is ready
-basic.showIcon(IconNames.Happy)
+// Headlight colors (Red, Orange, Yellow, Green, Cyan, Blue, Purple)
+const headlightColors = [
+    0xFF0000,  // Red
+    0xFF4500,  // Orange
+    0xFFFF00,  // Yellow
+    0x00FF00,  // Green
+    0x00FFFF,  // Cyan
+    0x0000FF,  // Blue
+    0x9B30FF   // Purple
+]
 
-// Direct radio handler for immediate response
-radio.onReceivedNumber(function (receivedNumber: number) {
-    // Decode command and speed from single number
-    let command = Math.floor(receivedNumber / 1000)
-    let speed = receivedNumber % 1000
+// Horn tunes
+const hornTunes = [
+    "C5:4 D5:4 E5:4",
+    "E5:4 D5:4 C5:8",
+    "C5:4 C5:4 G5:4 G5:4",
+    "C5:8 E5:8 G5:8"
+]
 
-    switch (command) {
-        case 1:  // Forward
-            basic.showArrow(ArrowNames.North)
-            TPBot.setWheels(speed, speed)
-            break
+basic.clearScreen()
 
-        case 2:  // Backward
-            basic.showArrow(ArrowNames.South)
-            TPBot.setWheels(-speed, -speed)
-            break
-
-        case 3:  // Left continuous
-            basic.showArrow(ArrowNames.West)
-            TPBot.setWheels(-speed, speed)
-            break
-
-        case 4:  // Right continuous
-            basic.showArrow(ArrowNames.East)
-            TPBot.setWheels(speed, -speed)
-            break
-
-        case 5:  // Micro turn left (tap)
-            TPBot.setWheels(-microTurnSpeed, microTurnSpeed)
-            basic.showLeds(`
-                . . # . .
-                . # . . .
-                # . . . .
-                . # . . .
-                . . # . .
-                `)
-            basic.pause(microTurnTime)
-            TPBot.stopCar()
-            basic.clearScreen()
-            break
-
-        case 6:  // Micro turn right (tap)
-            TPBot.setWheels(microTurnSpeed, -microTurnSpeed)
-            basic.showLeds(`
-                . . # . .
-                . . . # .
-                . . . . #
-                . . . # .
-                . . # . .
-                `)
-            basic.pause(microTurnTime)
-            TPBot.stopCar()
-            basic.clearScreen()
-            break
-
-        case 9:  // Stop (9999)
-            TPBot.stopCar()
-            basic.clearScreen()
-            break
-    }
-})
-
-// Emergency stop on button A
-input.onButtonPressed(Button.A, function () {
-    TPBot.stopCar()
-    basic.showIcon(IconNames.Skull)
-    basic.pause(1000)
-    basic.clearScreen()
-})
-
-// Test fine control on button B
-input.onButtonPressed(Button.B, function () {
-    basic.showString("TEST")
-    // Test micro turns
-    for (let i = 0; i < 4; i++) {
-        TPBot.setWheels(-microTurnSpeed, microTurnSpeed)
-        basic.pause(microTurnTime)
+// Radio receive handler - applies state immediately
+radio.onReceivedNumber(function (receivedNumber) {
+    if (receivedNumber == 0) {
+        // STOP state
         TPBot.stopCar()
-        basic.pause(200)
+    } else if (receivedNumber == 1) {
+        // FORWARD state
+        TPBot.setWheels(normalSpeed, normalSpeed)
+    } else if (receivedNumber == 2) {
+        // BACKWARD state
+        TPBot.setWheels(0 - normalSpeed, 0 - normalSpeed)
+    } else if (receivedNumber == 3) {
+        // LEFT state (continuous turn)
+        TPBot.setWheels(0 - turnSpeed, turnSpeed)
+    } else if (receivedNumber == 4) {
+        // RIGHT state (continuous turn)
+        TPBot.setWheels(turnSpeed, 0 - turnSpeed)
+    } else if (receivedNumber == 5) {
+        // MICRO LEFT (single pulse)
+        TPBot.setWheels(0 - turnSpeed, turnSpeed)
+        basic.pause(microTurnDuration)
+        TPBot.stopCar()
+    } else if (receivedNumber == 6) {
+        // MICRO RIGHT (single pulse)
+        TPBot.setWheels(turnSpeed, 0 - turnSpeed)
+        basic.pause(microTurnDuration)
+        TPBot.stopCar()
+    } else if (receivedNumber >= 100 && receivedNumber <= 107) {
+        // HEADLIGHT commands (100 = off, 101-107 = colors)
+        let colorIndex = receivedNumber - 100
+        if (colorIndex == 0) {
+            TPBot.headlightClose()
+        } else {
+            TPBot.headlightColor(headlightColors[colorIndex - 1])
+        }
+    } else if (receivedNumber == 200) {
+        // HORN command
+        let tuneIndex = Math.randomRange(0, hornTunes.length - 1)
+        music.playTone(262, music.beat(BeatFraction.Whole))
     }
-    basic.showIcon(IconNames.Happy)
+})
+
+// Ultrasonic safety - auto-stop if obstacle too close
+basic.forever(function () {
+    let distance = TPBot.sonarReturn(TPBot.SonarUnit.Centimeters)
+    if (distance > 0 && distance < 15) {
+        TPBot.stopCar()
+        basic.pause(500)
+    }
+    basic.pause(100)
 })

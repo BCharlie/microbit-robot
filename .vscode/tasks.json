@@ -54,8 +54,34 @@
       }
     },
     {
-      "label": "Build Both Projects",
-      "dependsOn": ["Build Robot Code", "Build Robot Remote"],
+      "label": "Build Button ID",
+      "type": "shell",
+      "command": "./build.sh button-id",
+      "group": "build",
+      "problemMatcher": [],
+      "presentation": {
+        "echo": true,
+        "reveal": "always",
+        "focus": false,
+        "panel": "shared"
+      }
+    },
+    {
+      "label": "Deploy Button ID",
+      "type": "shell",
+      "command": "./deploy.sh button-id",
+      "group": "build",
+      "problemMatcher": [],
+      "presentation": {
+        "echo": true,
+        "reveal": "always",
+        "focus": false,
+        "panel": "shared"
+      }
+    },
+    {
+      "label": "Build All Projects",
+      "dependsOn": ["Build Robot Code", "Build Robot Remote", "Build Button ID"],
       "group": {
         "kind": "build",
         "isDefault": true

@@ -4,7 +4,7 @@
 PROJECT=$1
 
 if [ -z "$PROJECT" ]; then
-    echo "Usage: ./build.sh [robot-code|robot-remote]"
+    echo "Usage: ./build.sh [robot-code|robot-remote|button-id]"
     exit 1
 fi
 
