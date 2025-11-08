@@ -1,0 +1,23 @@
+# Archive of old hex files
+archive/
+
+# Built hex files
+*.hex
+
+# Node modules
+node_modules/
+
+# Build output
+built/
+
+# MakeCode files
+.header.json
+.simstate.json
+
+# OS files
+.DS_Store
+.claude/
+
+# IDE
+.vscode/*
+!.vscode/tasks.json
